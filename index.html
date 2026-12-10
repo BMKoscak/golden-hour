@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Golden Hour — Episode 1</title>
-<meta name="claude:search" content="A browser visual novel about a 41-year-old rookie paramedic's first shift in Los Angeles. Players click through dialogue, make choices that shape relationships with a mentor and crew, and read texts from his daughter. Warm golden-hour palette with painterly placeholder art. Similar to episodic story games and workplace TV dramas.">
+<title>Golden Hour</title>
+<meta name="claude:search" content="A browser visual novel in episodes about a 41-year-old rookie paramedic in Los Angeles. Players click through dialogue, make choices that shape relationships with a mentor and crew, and read texts from his daughter. Warm golden-hour palette with painterly placeholder art. Similar to episodic story games and workplace TV dramas.">
 <style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
 <style>
   :root{
@@ -115,10 +115,11 @@
   <div id="title">
     <div style="position:absolute;inset:0;z-index:-2" id="titleBg"></div>
     <h1>GOLDEN HOUR</h1>
-    <div class="ep">Episode 1 · Day One at Forty-One</div>
-    <div class="tag">Twelve years teaching shop class. One divorce. One teenager who thinks this is a midlife crisis. And today, his first shift as a rookie paramedic in Los Angeles.</div>
+    <div class="ep">A Rescue 27 story</div>
+    <div class="tag">Marco Hale, 41, used to teach shop class. Now he rides the back of an ambulance in Los Angeles, learning that the job is mostly getting up again.</div>
     <div id="menu">
-      <button class="mbtn" id="btnNew">Begin Shift</button>
+      <button class="mbtn" id="btnNew">Episode 1 · Day One</button>
+      <button class="mbtn" id="btnEp2">Episode 2 · Night Shift</button>
       <button class="mbtn" id="btnCont" disabled>Continue</button>
       <button class="mbtn" id="btnArt2">Art Checklist</button>
     </div>
@@ -137,7 +138,9 @@
     <div id="stats"></div>
     <div class="note" id="endNote"></div>
     <div style="margin-top:40px;display:flex;gap:12px;flex-wrap:wrap">
+      <button class="mbtn" id="btnNext">Next: Night Shift</button>
       <button class="mbtn" id="btnReplay">Replay Shift</button>
+      <button class="mbtn" id="btnTitle">Title Screen</button>
       <button class="mbtn" id="btnArt3">Art Checklist</button>
     </div>
   </div>
@@ -153,6 +156,8 @@ const CAST = {
   biscuit: {name:"Biscuit",     color:"#d49a2a", hair:"#3a2516", skin:"#a8734f", exprs:["neutral","grin"]},
   walter:  {name:"Walter", scale:.92,      color:"#8a7a6a", hair:"#d9d4cc", skin:"#e3c3a8", exprs:["neutral","smile"]},
   mia:     {name:"Mia", scale:.74,         color:"#c04a8a", hair:"#1c1410", skin:"#c99a78", exprs:["scared","smile"]},
+  dale:    {name:"Dale", color:"#5a6a3a", hair:"#cfcac0", skin:"#5a3a2a", exprs:["wary","smile"]},
+  kayla:   {name:"Kayla", color:"#8a6ab0", hair:"#6a3a1a", skin:"#e0b896", exprs:["scared","calm"]},
   rosa:    {name:"Rosa",        color:"#6a5a8a", hair:"#4a4040", skin:"#b98a68", exprs:["grief"]},
 };
 const BGS = {
@@ -164,6 +169,12 @@ const BGS = {
   station_kitchen:  {sky:["#4a3420","#a86e3a","#f0c58a"], ground:"#2a1e16", interior:true, window:true},
   echo_park_evening:{sky:["#1c1838","#6a3c6a","#e07a5a"], ground:"#151016", palms:true},
   truck_dusk:       {sky:["#151528","#3d2c4a","#c46a4a"], ground:"#0d0b10", interior:true},
+  station_bay_night:{sky:["#0d1424","#1c2a44","#3a4a6a"], ground:"#14110f", interior:true, garage:true},
+  underpass_night:  {sky:["#0b0b14","#2a2030","#a8723a"], ground:"#120f0d"},
+  station_kitchen_night:{sky:["#0e0c1a","#2a2040","#6a4a7a"], ground:"#1a1418", interior:true, window:true},
+  freeway_night:    {sky:["#08080f","#1a1430","#c0403a"], ground:"#0d0b10"},
+  hospital_bay_night:{sky:["#0a1418","#1a3038","#6aa0a8"], ground:"#101416", interior:true},
+  griffith_dawn:    {sky:["#2a2a5a","#e88a6a","#ffe0a0"], ground:"#2a1a24", palms:true, sun:[0.42,0.7,0.12]},
   rooftop_golden:   {sky:["#3a1f3d","#e5734a","#ffd08a"], ground:"#24161a", palms:true, sun:[0.68,0.66,0.13]},
 };
 function manifest(){
@@ -177,7 +188,7 @@ function manifest(){
 /* =========================================================
    EPISODE 1 SCRIPT
    ========================================================= */
-const S = [
+const S1 = [
   {card:["5:52 AM","Silver Lake, Los Angeles","Day One"]},
   {bg:"apt_kitchen_dawn"},
   {narr:"The city hasn't decided what kind of day it's going to be yet. Neither has Marco Hale."},
@@ -541,12 +552,273 @@ const S = [
 ];
 
 /* =========================================================
+   EPISODE 2 — NIGHT SHIFT
+   ========================================================= */
+const S2 = [
+  {card:["Three weeks later","Station 27","Episode 2 · Night Shift"]},
+  {bg:"station_bay_night"},
+  {narr:"Night shift. The city sounds different after dark. Less traffic, more sirens, and somewhere a guy on a rooftop practicing the trumpet badly."},
+  {show:["biscuit","center","grin"]},
+  {say:"biscuit", t:"Hale! Night shift virgin. You bring snacks? Night shift runs on snacks. And spite."},
+  {cond:(s,c)=>c.ep1&&c.ep1.crew>=3, go:"n_ice"},
+  {say:"Marco", t:"Brought a bag of clementines."},
+  {say:"biscuit", t:"Clementines. On night shift. Okay. We'll work on you."},
+  {jump:"n_ice_done"},
+  {label:"n_ice"},
+  {say:"Marco", t:"Brought a bag of clementines. And a new float valve for the ice machine, because I heard it's making that noise again."},
+  {say:"biscuit", t:"…I'm putting you in my will. You get the chili recipe. Nobody else gets the chili recipe."},
+  {label:"n_ice_done"},
+  {show:["biscuit","left"]},
+  {show:["ruth","right","neutral"]},
+  {say:"ruth", t:"Hale. Park's on with us tonight. Remember what nights are."},
+  {say:"Marco", t:"Long?"},
+  {say:"ruth", t:"Honest. Everybody's tired, so nobody has the energy to pretend. People tell you the truth at three in the morning. Including you."},
+  {cond:(s,c)=>c.ep1&&c.ep1.ruth>=4, go:"n_shears"},
+  {jump:"n_shears_done"},
+  {label:"n_shears"},
+  {say:"ruth", e:"smile", t:"…You still carrying my shears?"},
+  {say:"Marco", t:"Left cargo pocket. I check them about forty times a shift."},
+  {say:"ruth", t:"Thirty-nine would be healthier.", set:{ruth:1}},
+  {label:"n_shears_done"},
+  {hideAll:true},
+  {sfx:"tones"},
+  {radio:"RESCUE 27 — WELFARE CHECK, MALE, SIXTIES, UNDER THE 101 AT ALVARADO. CALLER REPORTS HE HASN'T MOVED IN SEVERAL HOURS."},
+
+  {card:["11:48 PM","Under the 101, Alvarado Street","Call 1"]},
+  {bg:"underpass_night"},
+  {narr:"Sodium lights. A tent, carefully pitched. A shopping cart with one wheel bent sideways. And a man on a folding chair, wrapped in an old army field jacket, very much awake."},
+  {show:["dale","center","wary"]},
+  {say:"dale", t:"I'm not dead, if that's what they called you for. I'm resting my eyes. It's a free country. Mostly."},
+  {show:["dale","right"]},
+  {show:["theo","left","neutral"]},
+  {say:"theo", t:"Sir, we just need to check your vitals. Then we can take you to the—"},
+  {say:"dale", t:"I'm not going to any hospital, son. Last time they kept me for six hours and lost my boots."},
+  {narr:"Theo looks at Ruth. Ruth looks at Marco."},
+  {choice:[
+    {t:"Crouch down by the cart. \"That wheel's bent. Mind if I look at it while we talk?\"", set:{heart:1,ruth:1}, go:"d_a"},
+    {t:"\"Sir, if you're sick, refusing care is a big risk. Let us help.\"", go:"d_b"},
+    {t:"Sit down on the curb next to him and just wait.", set:{composure:1}, go:"d_c"},
+  ]},
+  {label:"d_a"},
+  {say:"dale", e:"smile", t:"…You a mechanic?"},
+  {say:"Marco", t:"Shop teacher. Twelve years. This is a bent axle bracket. I can get it close to straight with my boot and a little bit of faith."},
+  {narr:"He bends it back. Not perfect. It rolls. Dale watches it go across the concrete and back like it's a magic trick."},
+  {say:"dale", t:"Name's Dale. Third Infantry, a long time ago. You can take my blood pressure, shop teacher. Just don't take my boots."},
+  {jump:"d_done"},
+  {label:"d_b"},
+  {say:"dale", t:"Everybody's got a speech. Doctors got one, social workers got one. You got a nice one though."},
+  {narr:"He doesn't move. Then Marco notices the cart, the bent wheel, the way Dale keeps glancing at it."},
+  {say:"Marco", t:"…That wheel's bent. Want me to fix it while she checks your pressure?"},
+  {say:"dale", e:"smile", t:"Now THAT is a better speech. Name's Dale."},
+  {jump:"d_done"},
+  {label:"d_c"},
+  {narr:"Nobody says anything for a full minute. A truck goes over the freeway above them and the whole world hums."},
+  {say:"dale", e:"smile", t:"…You're the first one who ever sat down. Name's Dale. Go ahead, do your cuff thing."},
+  {label:"d_done"},
+  {hide:"theo"},
+  {show:["dale","center"]},
+  {narr:"His pressure's high. His feet are worse. He won't go in tonight, and that's his right. Ruth writes down the address of a clinic that does walk-ins on Thursdays."},
+  {say:"Marco", t:"Thursday, Dale. They don't keep you six hours. I asked."},
+  {say:"dale", e:"smile", t:"…I'll think about it. That's more than I promised the last guy."},
+  {hideAll:true},
+
+  {card:["1:22 AM","Rescue 27","Between calls"]},
+  {bg:"truck_dusk"},
+  {phone:"open"},
+  {text:["them","dad r u awake"]},
+  {text:["them","ok obviously ur awake ur at work"]},
+  {text:["them","i can't sleep. chem final tomorrow. my heart is doing the thing. like really fast"]},
+  {think:"Lily. 1:22 a.m. The thing."},
+  {choice:[
+    {t:"Call her. Right now.", set:{lily:1}, go:"l_call"},
+    {t:"Text her a breathing count, like with Mia.", set:{lily:1,composure:1}, go:"l_text"},
+  ]},
+  {label:"l_call"},
+  {phone:"close"},
+  {sfx:"ring"},
+  {say:"Lily (phone)", t:"…hi. sorry. it's dumb. it's just a test."},
+  {say:"Marco", t:"It's not dumb. Okay. In for four. I'll count. Like you're blowing on soup."},
+  {say:"Lily (phone)", t:"…did you just use your ambulance voice on me"},
+  {say:"Marco", t:"I did. In… two, three, four."},
+  {narr:"Ruth, in the passenger seat, pretends very hard to be asleep. Theo stops tapping the steering wheel."},
+  {say:"Lily (phone)", t:"…ok. it's slower. thanks dad. you're kind of good at this."},
+  {jump:"l_done"},
+  {label:"l_text"},
+  {text:["me","in for 4. hold 4. out for 4, slow, like blowing on soup. do it with me. i'm doing it too"]},
+  {text:["them","the soup thing is so weird"]},
+  {text:["them","…ok it's working a little"]},
+  {text:["them","is this what u do with the kids"]},
+  {text:["me","it's what I do with everyone I love. go again"]},
+  {text:["them","ok. slower now. night dad"]},
+  {phone:"close"},
+  {label:"l_done"},
+  {show:["ruth","center","soft"]},
+  {say:"ruth", t:"Your daughter?"},
+  {say:"Marco", t:"Panic attacks. Since the divorce. She hates when I fuss."},
+  {say:"ruth", t:"You didn't fuss. You counted."},
+  {narr:"She looks out the window for a long time."},
+  {say:"ruth", t:"I've got a son. Daniel. Twenty-nine. We haven't talked in two years. My fault, mostly. Job's always on. Missed a lot of things you don't get back."},
+  {choice:[
+    {t:"\"You should text him. Tonight. People tell the truth at three in the morning, right?\"", set:{ruth:2}, go:"r_push"},
+    {t:"Don't say anything. Just pass her a clementine.", set:{ruth:1}, go:"r_quiet"},
+  ]},
+  {label:"r_push"},
+  {say:"ruth", e:"stern", t:"Don't use my own lines on me, Hale."},
+  {say:"ruth", e:"soft", t:"…Maybe. After shift."},
+  {jump:"r_done"},
+  {label:"r_quiet"},
+  {narr:"She peels it in one long spiral. It's the most relaxed he's ever seen her hands."},
+  {say:"ruth", t:"…Thanks."},
+  {label:"r_done"},
+  {hideAll:true},
+
+  {card:["2:57 AM","Station 27 Kitchen","Unofficial"]},
+  {bg:"station_kitchen_night"},
+  {narr:"Paper streamers. A single balloon that says 4 because they couldn't find a 3 and a 6 at the 24-hour pharmacy. A cake that is clearly a store cake with the store's name scraped off."},
+  {show:["theo","left","grin"]},
+  {say:"theo", t:"It's Biscuit's birthday. Thirty-six. He told everyone not to do anything, which means do something."},
+  {show:["biscuit","right","neutral"]},
+  {say:"biscuit", t:"Why is it dark in here. Why is everyone standing weird."},
+  {narr:"Lights. Six tired people yell SURPRISE at a volume completely inappropriate for 3 a.m."},
+  {say:"biscuit", e:"grin", t:"…You guys. You GUYS. Is that a 4? Am I four?"},
+  {choice:[
+    {t:"Lead the crew in the worst-harmonized happy birthday in station history.", set:{crew:2}, go:"b_sing"},
+    {t:"Hand him a present: the ice machine float valve, with a bow on it.", set:{crew:2}, go:"b_valve"},
+  ]},
+  {label:"b_sing"},
+  {narr:"It's bad. It's so bad. Someone from B-shift films it. Biscuit cries anyway, which is very on brand."},
+  {jump:"b_done"},
+  {label:"b_valve"},
+  {say:"biscuit", t:"Is that… a float valve? With a BOW? This is the most romantic thing anyone's ever given me and I was married for six years."},
+  {label:"b_done"},
+  {sfx:"tones"},
+  {radio:"RESCUE 27 — MULTI-VEHICLE TRAFFIC COLLISION, NORTHBOUND 101 AT SILVER LAKE BOULEVARD. MULTIPLE PATIENTS. ENGINE 27 ALSO RESPONDING."},
+  {say:"biscuit", e:"neutral", t:"And that's cake. Save me a piece."},
+  {hideAll:true},
+
+  {card:["3:14 AM","Northbound 101","Call 2"]},
+  {bg:"freeway_night"},
+  {narr:"Flares on the asphalt, red and hissing. Two cars, one on its side. Glass like spilled sugar. The engine crew's already working on the overturned one."},
+  {narr:"Ruth splits them up fast. Hale and Park: the driver of the sedan. Nineteen, shaking, trapped by a jammed door, very much awake."},
+  {show:["kayla","center","scared"]},
+  {say:"kayla", t:"I'm sorry I'm sorry I was just driving home I'm so sorry is the other guy okay is he okay"},
+  {show:["kayla","right"]},
+  {show:["theo","left","nervous"]},
+  {narr:"Her wrist is badly broken. Theo's drawing up pain medication by flashlight, hands quick. Too quick."},
+  {narr:"Marco reads the vial over Theo's shoulder. Then reads the syringe. The numbers don't match. Theo's drawn up ten times the dose."},
+  {sfx:"heart"},
+  {choice:[
+    {t:"\"Theo. Stop. Read me the dose out loud.\"", set:{theo:2,composure:1}, go:"x_a"},
+    {t:"Grab his wrist before he can push it.", set:{theo:1}, go:"x_b"},
+    {t:"Yell for Ruth.", go:"x_c"},
+  ]},
+  {label:"x_a"},
+  {say:"theo", t:"It's… four milligrams, it's… no. No. That's forty. That's—"},
+  {narr:"He goes very pale under the flare light. He squirts the syringe empty onto the asphalt and draws again, slowly, reading it back to Marco twice."},
+  {jump:"x_done"},
+  {label:"x_b"},
+  {say:"theo", e:"neutral", t:"What are you— oh. Oh God. That's forty. I drew forty."},
+  {narr:"He empties it onto the asphalt and starts again, slowly. His hands are shaking now. Marco steadies the flashlight."},
+  {jump:"x_done"},
+  {label:"x_c"},
+  {say:"ruth", t:"What've you got? Park, read it to me."},
+  {say:"theo", t:"Four milligrams— forty. It's forty. I drew forty."},
+  {say:"ruth", t:"Then waste it and draw four. Right now. Out loud."},
+  {label:"x_done"},
+  {hide:"theo"},
+  {show:["kayla","center","calm"]},
+  {say:"Marco", t:"Kayla, right? Kayla, that's going to take the edge off in a minute. The other driver's talking to the firefighters. You hear him yelling about his car? That's a good sign."},
+  {say:"kayla", t:"…He's really yelling about his car?"},
+  {say:"Marco", t:"He's very upset about his car. Which means he's going to be fine."},
+  {narr:"She laughs, then winces, then laughs again. The engine crew pops the door with a sound like a giant opening a soda can."},
+  {hideAll:true},
+
+  {card:["4:40 AM","County General · Ambulance Bay","After"]},
+  {bg:"hospital_bay_night"},
+  {show:["theo","center","nervous"]},
+  {narr:"Theo's sitting on the back bumper of the rig. He hasn't said a word since the freeway."},
+  {say:"theo", t:"I have to tell her. Ruth. Don't I."},
+  {say:"Marco", t:"You know the rule."},
+  {say:"theo", t:"\"You don't pretend.\" Yeah. I know. I just— top of the class, man. I was supposed to be the one who doesn't mess up."},
+  {choice:[
+    {t:"\"I froze in a laundromat in front of an eight-year-old. We're both rookies.\"", set:{theo:1,crew:1}, go:"tt_a"},
+    {t:"\"I'll come with you when you tell her.\"", set:{theo:2}, go:"tt_b"},
+  ]},
+  {label:"tt_a"},
+  {say:"theo", e:"grin", t:"…The scarecrow kid. Yeah. Okay. Okay."},
+  {jump:"tt_done"},
+  {label:"tt_b"},
+  {say:"theo", e:"neutral", t:"…Yeah? You'd do that?"},
+  {say:"Marco", t:"Somebody sat on a curb with me once. It helped."},
+  {label:"tt_done"},
+  {show:["theo","left"]},
+  {show:["ruth","right","neutral"]},
+  {say:"theo", t:"Ruth. On the freeway. I drew forty instead of four. Hale caught it. I didn't push it. But I drew it."},
+  {narr:"Ruth looks at Theo for a long time. Then at Marco. Then back."},
+  {say:"ruth", e:"soft", t:"Okay. Thank you for telling me. That's the hardest part, and you did it."},
+  {say:"ruth", e:"stern", t:"Now. We're writing it up, and you're doing a med-math refresher with me every shift for two weeks. Not as punishment. As practice. Everybody draws wrong once. The good ones get a partner who reads it back."},
+  {say:"theo", t:"…Yes, ma'am."},
+  {say:"ruth", e:"smile", t:"And Park? You're going to make a very good medic. Ask me how I know."},
+  {say:"theo", t:"How do you know?"},
+  {say:"ruth", t:"Because you told me."},
+  {hideAll:true},
+
+  {card:["6:31 AM","Griffith Observatory","Golden Hour, the other one"]},
+  {bg:"griffith_dawn"},
+  {narr:"End of shift. Biscuit insisted. \"You've never seen sunrise from up here? On night shift? Hale. HALE.\" So here they are: four people and a box of slightly smushed birthday cake on the hood of the rig."},
+  {show:["biscuit","left","grin"]},
+  {show:["theo","right","grin"]},
+  {say:"biscuit", t:"This is the secret. Everybody knows the sunset. Night shift gets the sunrise. Golden hour goes both ways."},
+  {say:"theo", t:"That's actually kind of beautiful, Biscuit."},
+  {say:"biscuit", t:"I'm a beautiful man, Theo. Eat your cake."},
+  {hide:"biscuit"},{hide:"theo"},
+  {show:["ruth","center","soft"]},
+  {narr:"Ruth's a little apart from them, phone in her hand, thumb hovering."},
+  {cond:s=>s.ruth>=3, go:"daniel"},
+  {say:"ruth", t:"…Not today. But soon. Don't look at me like that, Hale."},
+  {jump:"daniel_done"},
+  {label:"daniel"},
+  {narr:"She types something short. Deletes it. Types it again. Sends it before she can change her mind."},
+  {say:"ruth", t:"\"Saw the sunrise from Griffith. Made me think of you. Coffee sometime?\""},
+  {say:"ruth", e:"smile", t:"…If he doesn't answer, I'm blaming you."},
+  {sfx:"text"},
+  {narr:"Her phone buzzes almost immediately. She doesn't read it out loud. She doesn't have to. She turns toward the sun so nobody can see her face, and everybody very respectfully looks somewhere else."},
+  {label:"daniel_done"},
+  {hideAll:true},
+  {phone:"open"},
+  {cond:s=>s.lily>=1, go:"lily_good"},
+  {text:["them","test was ok i think"]},
+  {jump:"lily_end2"},
+  {label:"lily_good"},
+  {text:["them","DAD"]},
+  {text:["them","i did the soup breathing before the test and it WORKED"]},
+  {text:["them","i think i got like a B+. in CHEM"]},
+  {text:["them","ok im telling ppl ur job is cool now. limited time offer"]},
+  {label:"lily_end2"},
+  {text:["them","pizza saturday still?"]},
+  {text:["me","Always."]},
+  {phone:"close"},
+  {narr:"The sun clears the hills and turns the whole city gold, every window at once. Down there, somebody is waking up to the best day of their life. Somebody else, the worst."},
+  {narr:"Tonight, A-shift will be back for both."},
+  {end:true},
+];
+
+/* =========================================================
    ENGINE
    ========================================================= */
 const $=id=>document.getElementById(id);
-const LABELS={}; S.forEach((n,i)=>{if(n.label)LABELS[n.label]=i});
+const EPISODES={
+  ep1:{num:1,title:"Day One at Forty-One",titleBg:"title",script:S1,
+       tag:"Twelve years teaching shop class. One divorce. One teenager who thinks this is a midlife crisis. And today, his first shift as a rookie paramedic in Los Angeles."},
+  ep2:{num:2,title:"Night Shift",titleBg:"griffith_dawn",script:S2,
+       tag:"Three weeks in. First night shift. A veteran under the freeway, a birthday at 3 a.m., a mistake on the 101, and a sunrise nobody on days ever sees."}
+};
+let S=S1, LABELS={};
+function loadEpisode(id){S=EPISODES[id].script;LABELS={};S.forEach((n,i)=>{if(n.label)LABELS[n.label]=i});}
+function carry(){try{return JSON.parse(localStorage.getItem('goldenhour_results'))||{}}catch(e){return {}}}
+loadEpisode('ep1');
 let st=fresh(), busy=false, waiting=null, typing=null, phoneOpen=false;
-function fresh(){return {i:0,stats:{ruth:0,crew:0,composure:0,heart:0,lily:0},bg:null,sprites:{},thread:[],phone:false}}
+function fresh(ep){return {ep:ep||'ep1',i:0,stats:{ruth:0,crew:0,composure:0,heart:0,lily:0,theo:0},bg:null,sprites:{},thread:[],phone:false}}
 const imgCache={};
 function probe(src){
   if(src in imgCache) return imgCache[src];
@@ -558,8 +830,8 @@ function probe(src){
   });
   return imgCache[src];
 }
-function save(){try{localStorage.setItem('goldenhour_ep1',JSON.stringify(st))}catch(e){}}
-function load(){try{return JSON.parse(localStorage.getItem('goldenhour_ep1'))}catch(e){return null}}
+function save(){try{localStorage.setItem('goldenhour_save',JSON.stringify(st))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem('goldenhour_save'))}catch(e){return null}}
 
 /* ---------- placeholder art ---------- */
 function seeded(n){let s=n;return()=>((s=(s*9301+49297)%233280)/233280)}
@@ -685,8 +957,9 @@ async function run(){
   while(st.i<S.length){
     const n=S[st.i];st.i++;
     if(n.label)continue;
+    if(n.set)for(const k in n.set)st.stats[k]=(st.stats[k]||0)+n.set[k];
     if(n.jump){st.i=LABELS[n.jump];continue;}
-    if(n.cond){if(n.cond(st.stats))st.i=LABELS[n.go];continue;}
+    if(n.cond){if(n.cond(st.stats,carry()))st.i=LABELS[n.go];continue;}
     if(n.bg){await setBg(n.bg);continue;}
     if(n.show){await showChar(...n.show);continue;}
     if(n.hide){hideChar(n.hide);continue;}
@@ -730,34 +1003,48 @@ function choose(opts){
   });
 }
 function finish(){
-  try{localStorage.removeItem('goldenhour_ep1')}catch(e){}
+  try{localStorage.removeItem('goldenhour_save');const r=carry();r[st.ep]=st.stats;localStorage.setItem('goldenhour_results',JSON.stringify(r))}catch(e){}
   $('hud').style.display='none';$('box').classList.add('hidden');
   const s=st.stats, P=$('endPanel');P.classList.add('on');
-  $('endLead').textContent="You made it through day one. Here's how A-shift will remember it.";
-  const rows=[["Ruth's trust",s.ruth,6],["Crew bond",s.crew,6],["Composure",s.composure+1,5],["Heart",s.heart,4],["Lily",s.lily+1,2]];
+  const notes=[];let rows;
+  if(st.ep==='ep1'){
+    $('endPanel').querySelector('h2').textContent='End of Shift 1';
+    $('endLead').textContent="You made it through day one. Here's how A-shift will remember it.";
+    rows=[["Ruth's trust",s.ruth,6],["Crew bond",s.crew,6],["Composure",s.composure+1,5],["Heart",s.heart,4],["Lily",s.lily+1,2]];
+    if(s.ruth>=4)notes.push("Ruth's old shears are in your cargo pocket. She'll pretend she doesn't notice you checking they're still there.");
+    else notes.push("Ruth hasn't made up her mind about you yet. That's fine. She made you come back tomorrow, which is more than she says to most.");
+    if(s.crew>=3)notes.push("Biscuit has already told the B-shift about the ice machine. Theo saved you a seat.");
+    if(s.lily>=1)notes.push("Pizza with Lily on Saturday.");
+    notes.push("Episode 2, \"Night Shift\", remembers what you did today.");
+    $('btnNext').style.display='';
+  } else {
+    $('endPanel').querySelector('h2').textContent='End of Night Shift';
+    $('endLead').textContent="Sunrise. Shift over. Here's where everyone landed.";
+    rows=[["Ruth's trust",s.ruth,5],["Theo",s.theo+1,4],["Crew bond",s.crew,4],["Composure",s.composure+1,4],["Heart",s.heart+1,3],["Lily",s.lily+1,2]];
+    if(s.ruth>=3)notes.push("Ruth has coffee with Daniel on Sunday. She won't tell you how it went. She'll bring you a clementine on Monday, which tells you everything.");
+    else notes.push("Ruth's phone is still in her pocket. Some messages take more than one sunrise.");
+    if(s.theo>=2)notes.push("Theo tapes a note inside his drug box: \"READ IT BACK.\" Underneath, in smaller letters: \"— Hale\".");
+    notes.push("Dale's cart still rolls. On Thursday, a clinic nurse calls the station to say a man in an army jacket came in asking for \"the shop teacher's clinic\".");
+    if(s.lily>=1)notes.push("B+ in chemistry. Pizza on Saturday. She orders for you without asking.");
+    $('btnNext').style.display='none';
+  }
   $('stats').innerHTML=rows.map(([l,v,m])=>`<div class="stat"><div class="lbl">${l}</div><div class="bar"><i data-w="${Math.max(6,Math.min(100,v/m*100))}"></i></div></div>`).join('');
   setTimeout(()=>document.querySelectorAll('.stat i').forEach(i=>i.style.width=i.dataset.w+'%'),200);
-  const notes=[];
-  if(s.ruth>=4)notes.push("Ruth's old shears are in your cargo pocket. She'll pretend she doesn't notice you checking they're still there.");
-  else notes.push("Ruth hasn't made up her mind about you yet. That's fine. She made you come back tomorrow, which is more than she says to most.");
-  if(s.crew>=3)notes.push("Biscuit has already told the B-shift about the ice machine. Theo saved you a seat.");
-  if(s.lily>=1)notes.push("Pizza with Lily on Saturday.");
-  notes.push("Episode 2 — \"Night Shift\" — is waiting for its art.");
   $('endNote').innerHTML=notes.join('<br><br>');
 }
 
 /* ---------- menus ---------- */
-async function start(resume){
+async function start(resume,ep){
   $('title').classList.add('gone');$('endPanel').classList.remove('on');$('hud').style.display='flex';
   $('sprites').innerHTML='';
   if(resume){
-    const saved=load(); st=saved;
+    const saved=load(); st=saved; st.ep=st.ep||'ep1'; loadEpisode(st.ep);
     if(st.bg)await setBg(st.bg,true);
     const spr=st.sprites;st.sprites={};for(const id in spr)await showChar(id,spr[id].pos,spr[id].expr);
     if(st.phone){setPhone(true);renderThread();}
     // step back to last blocking node so it re-displays
     st.i=Math.max(0,st.i-1);
-  } else { st=fresh(); }
+  } else { ep=ep||'ep1'; loadEpisode(ep); st=fresh(ep); }
   busy=false;waiting=null;run();
 }
 async function artChecklist(){
@@ -769,11 +1056,14 @@ async function artChecklist(){
   $('artPanel').querySelector('h2').textContent=`Art Checklist — ${ok}/${list.length}`;
   $('artPanel').classList.add('on');
 }
-$('btnNew').onclick=e=>{e.stopPropagation();start(false)};
+$('btnNew').onclick=e=>{e.stopPropagation();start(false,'ep1')};
+$('btnEp2').onclick=e=>{e.stopPropagation();start(false,'ep2')};
+$('btnNext').onclick=e=>{e.stopPropagation();start(false,'ep2')};
+$('btnTitle').onclick=e=>{e.stopPropagation();location.reload()};
 $('btnCont').onclick=e=>{e.stopPropagation();start(true)};
 $('btnArt2').onclick=$('btnArt').onclick=$('btnArt3').onclick=e=>{e.stopPropagation();artChecklist()};
 $('artClose').onclick=e=>{e.stopPropagation();$('artPanel').classList.remove('on')};
-$('btnReplay').onclick=e=>{e.stopPropagation();start(false)};
+$('btnReplay').onclick=e=>{e.stopPropagation();start(false,st.ep)};
 $('btnMenu').onclick=e=>{e.stopPropagation();save();location.reload()};
 $('stage').addEventListener('click',e=>{if(e.target.closest('#title,.panel,#hud,.choice,.pchoice'))return;advance();});
 document.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!$('title').classList.contains('gone'))return;advance();}});
