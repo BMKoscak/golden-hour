@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Golden Hour — Episode 1</title>
+<meta name="claude:search" content="A browser visual novel about a 41-year-old rookie paramedic's first shift in Los Angeles. Players click through dialogue, make choices that shape relationships with a mentor and crew, and read texts from his daughter. Warm golden-hour palette with painterly placeholder art. Similar to episodic story games and workplace TV dramas.">
+<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
+<style>
+  :root{
+    --gold:#f2b35a; --gold2:#ffd89a; --ink:#14110f; --paper:#fbf4e8;
+    --box:rgba(18,14,12,.82); --line:rgba(242,179,90,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#0b0908;color:var(--paper);font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;overflow:hidden;user-select:none}
+  #stage{position:fixed;inset:0;overflow:hidden;cursor:pointer}
+  .bg{position:absolute;inset:0;background-size:cover;background-position:center;transition:opacity 1.1s ease}
+  .bg svg{width:100%;height:100%;display:block}
+  #grain{position:absolute;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+  #vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}
+  /* sprites */
+  #sprites{position:absolute;inset:0;pointer-events:none}
+  .sprite{position:absolute;bottom:0;height:86vh;max-width:46vw;transition:left .6s ease,opacity .5s ease,filter .4s ease,transform .5s ease;transform:translateX(-50%);opacity:0}
+  .sprite.on{opacity:1}
+  .sprite.dim{filter:brightness(.62) saturate(.8)}
+  .sprite img,.sprite svg{height:100%;width:auto;display:block;filter:drop-shadow(0 10px 30px rgba(0,0,0,.45))}
+  /* dialogue */
+  #box{position:absolute;left:50%;bottom:3vh;transform:translateX(-50%);width:min(1100px,94vw);min-height:150px;background:var(--box);border:1px solid var(--line);border-radius:14px;padding:26px 32px 22px;backdrop-filter:blur(6px);box-shadow:0 20px 60px rgba(0,0,0,.5);transition:opacity .3s}
+  #box.hidden{opacity:0;pointer-events:none}
+  #name{position:absolute;top:-17px;left:26px;background:var(--gold);color:var(--ink);font-weight:700;letter-spacing:.06em;font-size:14px;padding:6px 14px;border-radius:6px;text-transform:uppercase}
+  #name:empty{display:none}
+  #text{font-size:clamp(17px,1.55vw,22px);line-height:1.55;min-height:2.6em}
+  #text.narr{font-style:italic;color:#e9dcc6}
+  #text.think{color:#cfe3ff;font-style:italic}
+  #text.radio{font-family:"Consolas","Courier New",monospace;color:#9ff0b0;letter-spacing:.02em}
+  #next{position:absolute;right:20px;bottom:12px;color:var(--gold);font-size:14px;animation:bob 1s infinite;opacity:0}
+  #next.show{opacity:1}
+  @keyframes bob{50%{transform:translateY(3px)}}
+  /* choices */
+  #choices{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding-bottom:5vh;pointer-events:none;background:linear-gradient(transparent 55%,rgba(0,0,0,.45))}
+  #choices:empty{background:none}
+  .choice{pointer-events:auto;width:min(640px,88vw);background:rgba(20,15,12,.9);border:1px solid var(--line);color:var(--paper);font-size:clamp(16px,1.35vw,19px);padding:16px 22px;border-radius:12px;text-align:left;cursor:pointer;transition:all .18s;font-family:inherit;animation:rise .35s ease both}
+  .choice:hover,.choice:focus{background:var(--gold);color:var(--ink);transform:translateY(-2px);outline:none}
+  .choice .k{opacity:.55;margin-right:10px;font-weight:700}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}}
+  /* card */
+  #card{position:absolute;inset:0;background:rgba(8,6,5,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .7s}
+  #card.on{opacity:1;pointer-events:auto}
+  #card .time{font-family:"Consolas","Courier New",monospace;color:var(--gold);font-size:clamp(28px,4vw,54px);letter-spacing:.12em}
+  #card .place{font-family:Georgia,"Times New Roman",serif;font-size:clamp(20px,2.4vw,34px);margin-top:10px;color:var(--paper)}
+  #card .sub{margin-top:18px;color:#a89a86;font-size:15px;letter-spacing:.25em;text-transform:uppercase}
+  /* phone */
+  #phone{position:absolute;right:6vw;top:50%;transform:translate(0,-50%) rotate(2deg);width:min(330px,80vw);height:min(600px,74vh);background:#111;border-radius:38px;border:3px solid #2a2a2a;box-shadow:0 30px 80px rgba(0,0,0,.7),inset 0 0 0 6px #000;padding:46px 14px 20px;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .4s,transform .5s}
+  #phone.on{opacity:1;transform:translate(0,-50%) rotate(0deg);pointer-events:auto}
+  #phone .hdr{display:flex;align-items:center;gap:10px;padding:0 6px 12px;border-bottom:1px solid #262626}
+  #phone .av{width:36px;height:36px;border-radius:50%;background:#c58ae0 center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;color:#1a1020}
+  #phone .who{font-weight:600}
+  #phone .thread{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:14px 4px}
+  .msg{max-width:82%;padding:9px 13px;border-radius:18px;font-size:15px;line-height:1.35;animation:rise .3s ease both}
+  .msg.them{background:#2b2b2e;align-self:flex-start;border-bottom-left-radius:5px}
+  .msg.me{background:#2f7cf6;align-self:flex-end;border-bottom-right-radius:5px}
+  #phone .notch{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:90px;height:22px;background:#000;border-radius:12px}
+  #phoneChoices{display:flex;flex-direction:column;gap:6px}
+  .pchoice{background:#1d3e78;border:1px solid #2f7cf6;color:#fff;border-radius:14px;padding:9px 12px;font-size:14px;cursor:pointer;text-align:left;font-family:inherit;animation:rise .3s both}
+  .pchoice:hover{background:#2f7cf6}
+  /* title */
+  #title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:20;transition:opacity .9s}
+  #title.gone{opacity:0;pointer-events:none}
+  #title::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 60% 55% at 50% 42%,rgba(20,10,14,.62),rgba(20,10,14,.15) 70%,transparent)}
+  #title h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(54px,9vw,130px);letter-spacing:.06em;color:var(--gold2);text-shadow:0 6px 40px rgba(242,140,60,.55)}
+  #title .ep{text-shadow:0 2px 10px #000;letter-spacing:.4em;text-transform:uppercase;color:#f6e3c4;font-size:clamp(12px,1.2vw,16px);margin-top:4px}
+  #title .tag{margin-top:24px;text-shadow:0 2px 12px #000,0 0 4px #000;font-family:Georgia,serif;font-style:italic;color:#e7d3b4;font-size:clamp(15px,1.5vw,20px);max-width:620px;text-align:center;padding:0 20px}
+  #menu{margin-top:40px;display:flex;flex-direction:column;gap:12px;align-items:center}
+  .mbtn{background:rgba(15,10,8,.6);border:1px solid var(--line);color:var(--paper);padding:13px 46px;font-size:16px;letter-spacing:.2em;text-transform:uppercase;border-radius:40px;cursor:pointer;min-width:260px;font-family:inherit;transition:.2s}
+  .mbtn:hover{background:var(--gold);color:var(--ink)}
+  .mbtn[disabled]{opacity:.35;pointer-events:none}
+  /* overlays */
+  .panel{position:absolute;inset:0;background:rgba(8,6,5,.94);z-index:30;display:none;overflow:auto;padding:6vh 6vw}
+  .panel.on{display:block}
+  .panel h2{font-family:Georgia,serif;font-weight:400;color:var(--gold2);font-size:38px;margin-bottom:6px}
+  .panel p.lead{color:#bfae95;margin-bottom:24px;max-width:760px;line-height:1.5}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+  .asset{font-family:Consolas,monospace;font-size:13px;padding:8px 10px;border-radius:8px;background:#1a1512;border:1px solid #2c241d}
+  .asset.ok{border-color:#3d7a4a;color:#9ff0b0}
+  .asset.miss{color:#a08f7a}
+  .close{position:fixed;top:22px;right:28px;z-index:31}
+  /* end */
+  .stat{display:flex;align-items:center;gap:16px;margin:14px 0;max-width:620px}
+  .stat .lbl{width:170px;color:#e7d3b4}
+  .stat .bar{flex:1;height:10px;background:#2a221b;border-radius:6px;overflow:hidden}
+  .stat .bar i{display:block;height:100%;background:linear-gradient(90deg,#e0773a,var(--gold2));width:0;transition:width 1.4s ease}
+  .note{color:#bfae95;font-style:italic;font-family:Georgia,serif;font-size:19px;margin-top:26px;max-width:700px;line-height:1.5}
+  #hud{position:absolute;top:16px;right:18px;display:flex;gap:8px;z-index:10;opacity:.55;transition:.2s}
+  #hud:hover{opacity:1}
+  #hud button{background:rgba(0,0,0,.45);border:1px solid #3a2f25;color:#eadbc3;padding:6px 12px;border-radius:20px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;font-family:inherit}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+  @media (max-width:700px){.sprite{height:62vh;max-width:70vw}#phone{right:50%;transform:translate(50%,-50%)}#phone.on{transform:translate(50%,-50%)}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg" id="bgA"></div>
+  <div class="bg" id="bgB" style="opacity:0"></div>
+  <div id="sprites"></div>
+  <div id="vignette"></div>
+  <div id="grain"></div>
+  <div id="choices"></div>
+  <div id="box" class="hidden"><div id="name"></div><div id="text"></div><div id="next">▼</div></div>
+  <div id="phone"><div class="notch"></div><div class="hdr"><div class="av" id="pav">L</div><div><div class="who" id="pwho">Lily</div><div style="font-size:11px;color:#888">iMessage</div></div></div><div class="thread" id="thread"></div><div id="phoneChoices"></div></div>
+  <div id="card"><div class="time" id="ctime"></div><div class="place" id="cplace"></div><div class="sub" id="csub"></div></div>
+  <div id="flash"></div>
+  <div id="hud" style="display:none"><button id="btnArt">Art</button><button id="btnMenu">Menu</button></div>
+
+  <div id="title">
+    <div style="position:absolute;inset:0;z-index:-2" id="titleBg"></div>
+    <h1>GOLDEN HOUR</h1>
+    <div class="ep">Episode 1 · Day One at Forty-One</div>
+    <div class="tag">Twelve years teaching shop class. One divorce. One teenager who thinks this is a midlife crisis. And today, his first shift as a rookie paramedic in Los Angeles.</div>
+    <div id="menu">
+      <button class="mbtn" id="btnNew">Begin Shift</button>
+      <button class="mbtn" id="btnCont" disabled>Continue</button>
+      <button class="mbtn" id="btnArt2">Art Checklist</button>
+    </div>
+  </div>
+
+  <div class="panel" id="artPanel">
+    <button class="mbtn close" id="artClose">Close</button>
+    <h2>Art Checklist</h2>
+    <p class="lead">Drop your Nano Banana 3 images into the <b>assets</b> folder with these exact names. Anything missing falls back to placeholder art, so you can add art bit by bit and replay. PNG or JPG both work. Character sprites should have transparent backgrounds.</p>
+    <div class="grid" id="artGrid"></div>
+  </div>
+
+  <div class="panel" id="endPanel">
+    <h2>End of Shift 1</h2>
+    <p class="lead" id="endLead"></p>
+    <div id="stats"></div>
+    <div class="note" id="endNote"></div>
+    <div style="margin-top:40px;display:flex;gap:12px;flex-wrap:wrap">
+      <button class="mbtn" id="btnReplay">Replay Shift</button>
+      <button class="mbtn" id="btnArt3">Art Checklist</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   CAST & ART MANIFEST
+   ========================================================= */
+const CAST = {
+  ruth:    {name:"Ruth Okafor", color:"#c0603a", hair:"#2a1d18", skin:"#6b4532", exprs:["neutral","stern","smile","soft"]},
+  theo:    {name:"Theo Park",   color:"#3a7bc0", hair:"#121418", skin:"#d9b48f", exprs:["neutral","nervous","grin"]},
+  biscuit: {name:"Biscuit",     color:"#d49a2a", hair:"#3a2516", skin:"#a8734f", exprs:["neutral","grin"]},
+  walter:  {name:"Walter", scale:.92,      color:"#8a7a6a", hair:"#d9d4cc", skin:"#e3c3a8", exprs:["neutral","smile"]},
+  mia:     {name:"Mia", scale:.74,         color:"#c04a8a", hair:"#1c1410", skin:"#c99a78", exprs:["scared","smile"]},
+  rosa:    {name:"Rosa",        color:"#6a5a8a", hair:"#4a4040", skin:"#b98a68", exprs:["grief"]},
+};
+const BGS = {
+  title:            {sky:["#2b1a3d","#f08a4b","#ffd38a"], ground:"#1a1016", sun:[0.5,0.62,0.16], palms:true},
+  apt_kitchen_dawn: {sky:["#1b2440","#5a5f86","#e9a77a"], ground:"#16131a", interior:true, window:true},
+  station_bay:      {sky:["#7fb2d8","#cfe1ea","#f6e6cc"], ground:"#3a2e26", interior:true, garage:true},
+  street_morning:   {sky:["#8cc1e6","#d8ecf2","#fff3d6"], ground:"#4a443e", palms:true, sun:[0.8,0.2,0.07]},
+  laundromat:       {sky:["#2c3b40","#6d8a8a","#c8d9cf"], ground:"#2a2f30", interior:true, machines:true},
+  station_kitchen:  {sky:["#4a3420","#a86e3a","#f0c58a"], ground:"#2a1e16", interior:true, window:true},
+  echo_park_evening:{sky:["#1c1838","#6a3c6a","#e07a5a"], ground:"#151016", palms:true},
+  truck_dusk:       {sky:["#151528","#3d2c4a","#c46a4a"], ground:"#0d0b10", interior:true},
+  rooftop_golden:   {sky:["#3a1f3d","#e5734a","#ffd08a"], ground:"#24161a", palms:true, sun:[0.68,0.66,0.13]},
+};
+function manifest(){
+  const list=[];
+  Object.keys(BGS).forEach(k=>list.push(`assets/bg/${k}.png`));
+  Object.entries(CAST).forEach(([id,c])=>c.exprs.forEach(e=>list.push(`assets/char/${id}_${e}.png`)));
+  list.push("assets/char/lily_avatar.png");
+  return list;
+}
+
+/* =========================================================
+   EPISODE 1 SCRIPT
+   ========================================================= */
+const S = [
+  {card:["5:52 AM","Silver Lake, Los Angeles","Day One"]},
+  {bg:"apt_kitchen_dawn"},
+  {narr:"The city hasn't decided what kind of day it's going to be yet. Neither has Marco Hale."},
+  {think:"Forty-one years old. New uniform still creased from the bag. Coffee machine sounding like a jet engine."},
+  {phone:"open"},
+  {text:["them","dad. it's 5am. why is the coffee machine screaming"]},
+  {text:["them","is this the ambulance thing. is it today"]},
+  {choice:[
+    {t:"Big day. Go back to sleep, kiddo.", go:"lily_a"},
+    {t:"It's today. Wish me luck?", set:{lily:1}, go:"lily_b"},
+  ]},
+  {label:"lily_a"},
+  {text:["them","k. try not to be weird"]},
+  {jump:"lily_done"},
+  {label:"lily_b"},
+  {text:["them","good luck. don't get run over by a fire truck"]},
+  {text:["them","that would be embarrassing for me specifically"]},
+  {label:"lily_done"},
+  {phone:"close"},
+  {think:"Sixteen, and somehow still the funniest person I know. Okay. Shoes. Keys. Go."},
+
+  {card:["6:58 AM","Station 27","Rescue 27 · A-Shift"]},
+  {bg:"station_bay"},
+  {show:["biscuit","center","grin"]},
+  {say:"biscuit", t:"You're the new guy. The teacher."},
+  {say:"Marco", t:"Was. Shop class, twelve years."},
+  {say:"biscuit", t:"Shop class. So you can fix an ice machine."},
+  {choice:[
+    {t:"\"Already looked at it. Bad float valve. Give me ten minutes after roll call.\"", set:{crew:2}, go:"ice_a"},
+    {t:"\"Day one. I'm here to learn medicine, not ice.\"", go:"ice_b"},
+  ]},
+  {label:"ice_a"},
+  {say:"biscuit", t:"…Okay. I like you. Everyone calls me Biscuit. Don't ask, it's a long story and it ends with a fire extinguisher."},
+  {jump:"ice_done"},
+  {label:"ice_b"},
+  {say:"biscuit", e:"neutral", t:"Huh. Very serious. Ruth's gonna love you. That's not a compliment, by the way."},
+  {say:"biscuit", e:"grin", t:"I'm Biscuit. Engineer. Cook. Morale."},
+  {label:"ice_done"},
+  {show:["biscuit","left"]},
+  {show:["theo","right","grin"]},
+  {say:"theo", t:"Theo Park. Rookie too. I finished top of the academy class. Not that it matters. It's just a thing that happened."},
+  {say:"biscuit", t:"He's mentioned it four times since six-thirty."},
+  {say:"theo", e:"nervous", t:"Three times."},
+  {hide:"biscuit"},
+  {show:["theo","left","neutral"]},
+  {show:["ruth","right","stern"]},
+  {narr:"The room changes temperature. Not colder, exactly. More awake."},
+  {say:"ruth", t:"Hale. Park. I'm Okafor. I'm your preceptor for the next six months, which means I'm the reason you pass, or I'm the reason you don't."},
+  {say:"ruth", t:"I read your files. Park, you test well. Hale…"},
+  {say:"ruth", t:"…you're forty-one."},
+  {choice:[
+    {t:"\"Forty-one and a half, actually.\"", set:{ruth:1}, go:"age_a"},
+    {t:"\"I know what people think about that.\"", go:"age_b"},
+    {t:"Say nothing. Hold her eyes. Nod.", set:{composure:1}, go:"age_c"},
+  ]},
+  {label:"age_a"},
+  {say:"ruth", e:"smile", t:"Funny. Hold onto that. You'll need it by noon."},
+  {jump:"age_done"},
+  {label:"age_b"},
+  {say:"ruth", t:"I don't care what people think. I care what you do when somebody stops breathing."},
+  {jump:"age_done"},
+  {label:"age_c"},
+  {say:"ruth", t:"Good. A man who doesn't have to fill a silence."},
+  {label:"age_done"},
+  {say:"ruth", e:"stern", t:"One rule. You don't pretend. If you don't know something, you say so. Out loud. Pretending is how people get hurt."},
+  {say:"ruth", t:"Everything else, I can teach you."},
+  {sfx:"tones"},
+  {radio:"RESCUE 27 — TRAFFIC COLLISION, SUNSET AND VERMONT. ONE PATIENT, ELDERLY MALE, CONSCIOUS. MINOR DAMAGE."},
+  {say:"ruth", e:"neutral", t:"That's us. Hale, you're in the back with me. Park, you drive. Let's go meet Los Angeles."},
+  {hideAll:true},
+
+  {card:["8:14 AM","Sunset & Vermont","Call 1"]},
+  {bg:"street_morning"},
+  {show:["walter","center","neutral"]},
+  {narr:"A beige Buick with a crumpled fender. A delivery van that's already gone. And an old man in a cardigan, sitting on the curb like he's waiting for a bus."},
+  {say:"walter", t:"I'm fine. I'm fine. The other fellow came out of nowhere, you know. Nowhere."},
+  {show:["walter","left"]},
+  {show:["ruth","right","neutral"]},
+  {say:"ruth", t:"Hale. He's yours."},
+  {think:"Mine. Okay. Okay."},
+  {choice:[
+    {t:"Kneel down. Ask his name, what day it is, and check his pupils.", set:{ruth:1,composure:1}, go:"w_a"},
+    {t:"\"You look great, sir. You're definitely fine.\"", go:"w_b"},
+    {t:"Glance at Theo. Let the top of the class take it.", go:"w_c"},
+  ]},
+  {label:"w_a"},
+  {say:"walter", e:"smile", t:"Walter Abernathy. It's Tuesday, and you're very polite, young man."},
+  {say:"Marco", t:"Nobody's called me young man in a while, Walter."},
+  {say:"ruth", t:"Pupils?"},
+  {say:"Marco", t:"Equal and reactive. Pulse is a little quick but strong. No pain in his neck."},
+  {say:"ruth", t:"Good. Keep going."},
+  {jump:"w_done"},
+  {label:"w_b"},
+  {say:"ruth", e:"stern", t:"You don't know that yet."},
+  {narr:"She doesn't say it loudly. She doesn't need to."},
+  {say:"Marco", t:"Right. Sorry. Sir, what's your name? Can you tell me what day it is?"},
+  {say:"walter", e:"smile", t:"Walter Abernathy. Tuesday. Don't let her scare you, she's doing her job."},
+  {jump:"w_done"},
+  {label:"w_c"},
+  {say:"ruth", e:"stern", t:"I said you, Hale."},
+  {think:"Twelve years of telling sixteen-year-olds to stop hiding behind their lab partner. Great."},
+  {say:"Marco", t:"Sir, what's your name? Do you know what day it is?"},
+  {say:"walter", e:"smile", t:"Walter. Tuesday. And I hid behind my lab partner too, son. Didn't work then either."},
+  {label:"w_done"},
+  {say:"walter", e:"neutral", t:"Could you… would somebody call my wife? June. She worries. She worries when I go out for milk."},
+  {choice:[
+    {t:"\"Give me the number. We'll call her right now.\"", set:{heart:1}, go:"june"},
+    {t:"\"Vitals first, Walter, then we'll call her together.\"", set:{composure:1}, go:"june_later"},
+  ]},
+  {label:"june_later"},
+  {narr:"Blood pressure. Glucose. A quick look at the seatbelt bruise. All fine. Then the call."},
+  {label:"june"},
+  {sfx:"ring"},
+  {say:"June (phone)", t:"Walter Abernathy. I TOLD you that left turn would kill you."},
+  {say:"walter", e:"smile", t:"Sixty-one years married. She still yells like she means it."},
+  {say:"June (phone)", t:"…Is he alright? Tell me he's alright."},
+  {say:"Marco", t:"He's alright, ma'am. He talked about you before he talked about the car."},
+  {narr:"A pause on the line. Then a sound that's half a laugh and half something else."},
+  {hide:"walter"},
+  {show:["ruth","center","soft"]},
+  {say:"ruth", t:"You talked to him like he was a person, not a patient."},
+  {say:"ruth", t:"Keep that. Most people lose it by year three."},
+  {hideAll:true},
+
+  {card:["11:40 AM","Spin Cycle Laundromat, Koreatown","Call 2"]},
+  {sfx:"tones"},
+  {radio:"RESCUE 27 — PEDIATRIC, DIFFICULTY BREATHING. EIGHT-YEAR-OLD FEMALE. HISTORY OF ASTHMA. MOTHER ON SCENE."},
+  {bg:"laundromat"},
+  {narr:"Dryers thundering. Fluorescent hum. A little girl on a plastic chair, shoulders up by her ears, every breath a thin whistle."},
+  {show:["mia","center","scared"]},
+  {narr:"And Marco Hale, who has fixed every machine anyone has ever put in front of him, stands in the doorway and can't move."},
+  {sfx:"heart"},
+  {think:"No manual. There's no manual for this."},
+  {show:["mia","right"]},
+  {show:["ruth","left","stern"]},
+  {say:"ruth", t:"Hale. Look at me. Not at the room. At me."},
+  {say:"ruth", t:"What do you see?"},
+  {choice:[
+    {t:"\"She's tripoding. Accessory muscles. Expiratory wheeze. She's working hard.\"", set:{ruth:1,composure:1}, go:"m_a"},
+    {t:"\"I… I don't know. I froze.\"", set:{ruth:2}, go:"m_b"},
+    {t:"\"Theo — can you take this one?\"", set:{composure:-1}, go:"m_c"},
+  ]},
+  {label:"m_a"},
+  {say:"ruth", e:"neutral", t:"Good. So what does she need?"},
+  {say:"Marco", t:"Albuterol. Neb. And she needs to stop being scared."},
+  {say:"ruth", t:"Park, set up the neb. Hale, the scared part's yours."},
+  {jump:"m_done"},
+  {label:"m_b"},
+  {say:"ruth", e:"soft", t:"Good. That's the truth. That's the rule."},
+  {say:"ruth", e:"neutral", t:"Now look again. Slower. Shoulders. Breathing. Lips."},
+  {say:"Marco", t:"…She's tripoding. Wheezing on the way out. Lips are pink. She's working hard but she's moving air."},
+  {say:"ruth", t:"There you are. Park, set up the neb. Hale, she's scared. Fix that."},
+  {jump:"m_done"},
+  {label:"m_c"},
+  {say:"ruth", e:"stern", t:"No. Park, set up the neb. Hale, you're talking to her."},
+  {say:"ruth", t:"You spent twelve years in a room full of scared kids pretending they weren't. Use it."},
+  {label:"m_done"},
+  {hide:"ruth"},
+  {show:["mia","center","scared"]},
+  {narr:"He kneels. Eye level. Same as he used to with the freshmen who'd just watched the band saw for the first time."},
+  {say:"Marco", t:"Hey. I'm Marco. What's your name?"},
+  {say:"mia", t:"M-Mia."},
+  {choice:[
+    {t:"\"Mia, let's play a game. I count, you breathe. Loser buys the winner a soda.\"", set:{heart:1}, go:"j_a"},
+    {t:"\"Mia, want to hear the worst joke I know? Teachers aren't allowed to tell it.\"", set:{heart:1}, go:"j_b"},
+  ]},
+  {label:"j_a"},
+  {say:"Marco", t:"In… two, three, four. And out… slow… like you're blowing on soup."},
+  {narr:"The mask fogs. The whistle softens. One breath. Then another. Then one that goes all the way down."},
+  {jump:"j_done"},
+  {label:"j_b"},
+  {say:"Marco", t:"Why did the scarecrow get promoted? …Because he was outstanding in his field."},
+  {narr:"She rolls her eyes so hard it looks like it costs her a breath. Then the mask fogs. Then the whistle softens. One breath. Then another."},
+  {label:"j_done"},
+  {show:["mia","center","smile"]},
+  {say:"mia", t:"…Your joke was bad."},
+  {say:"Marco", t:"I know. I'm a professional."},
+  {narr:"Her mother is crying into the sleeve of a hoodie that came out of dryer number six still warm."},
+  {hideAll:true},
+  {bg:"street_morning"},
+  {show:["theo","center","nervous"]},
+  {say:"theo", t:"You froze in there."},
+  {say:"Marco", t:"Yeah. I did."},
+  {say:"theo", t:"…I froze on every ride-along I ever did. All of them. I just do it quieter. With my face."},
+  {choice:[
+    {t:"\"Thanks for telling me. Seriously.\"", set:{crew:1}, go:"t_a"},
+    {t:"\"Top of the class, huh?\"", set:{crew:1}, go:"t_b"},
+  ]},
+  {label:"t_a"},
+  {say:"theo", e:"grin", t:"Don't tell Ruth. Or Biscuit. Biscuit tells everyone everything."},
+  {jump:"t_done"},
+  {label:"t_b"},
+  {say:"theo", e:"grin", t:"Top of the written class. Nobody said anything about the freezing part."},
+  {label:"t_done"},
+  {hideAll:true},
+
+  {card:["3:22 PM","Station 27 Kitchen","Lunch, technically"]},
+  {bg:"station_kitchen"},
+  {show:["biscuit","center","grin"]},
+  {say:"biscuit", t:"Biscuit's Famous Chili. Famous in this building. Famous to these six walls."},
+  {cond:s=>s.crew>=2, go:"ice_fixed"},
+  {jump:"lunch"},
+  {label:"ice_fixed"},
+  {say:"biscuit", t:"Also, the ice machine works. First time since March. I'd like it on the record that I cried."},
+  {label:"lunch"},
+  {narr:"Trays, a long table, a TV playing a game nobody's watching. There's an empty seat by Biscuit, one by Theo, and Ruth eating alone on the bench out back."},
+  {choice:[
+    {t:"Sit with Biscuit.", set:{crew:1}, go:"l_b"},
+    {t:"Sit with Theo.", set:{crew:1}, go:"l_t"},
+    {t:"Take your tray out back to Ruth's bench.", set:{ruth:1}, go:"l_r"},
+  ]},
+  {label:"l_b"},
+  {say:"biscuit", e:"neutral", t:"My first year I cried in the truck so much they started calling it 'the Biscuit wagon.' Then it got shortened. Then it stuck."},
+  {say:"biscuit", e:"grin", t:"I lied earlier. It's not about a fire extinguisher. Don't tell anyone."},
+  {jump:"l_done"},
+  {label:"l_t"},
+  {hide:"biscuit"},
+  {show:["theo","center","neutral"]},
+  {say:"theo", t:"My parents wanted me to be a dentist. They still send me dental school brochures. On my birthday."},
+  {say:"Marco", t:"My daughter thinks this is a midlife crisis."},
+  {say:"theo", e:"grin", t:"Is it?"},
+  {say:"Marco", t:"…Probably. But it's a good one."},
+  {jump:"l_done"},
+  {label:"l_r"},
+  {hide:"biscuit"},
+  {show:["ruth","center","neutral"]},
+  {narr:"She doesn't look up. She doesn't tell him to leave either. They eat for four minutes without a word."},
+  {say:"ruth", t:"Chili's better than it looks."},
+  {say:"Marco", t:"Everything is, today."},
+  {narr:"Something happens at the corner of her mouth. It's gone before he can be sure."},
+  {label:"l_done"},
+  {hideAll:true},
+
+  {card:["5:48 PM","Echo Park","Call 3"]},
+  {sfx:"tones"},
+  {radio:"RESCUE 27 — MALE, SIXTIES, NOT BREATHING. CPR IN PROGRESS BY FAMILY. ENGINE 27 ALSO RESPONDING."},
+  {bg:"echo_park_evening"},
+  {narr:"A second-floor apartment that smells like garlic and onions. A pot still on the stove. A man named Frank on the kitchen floor, and his wife kneeling next to him, pushing on his chest the way the dispatcher told her."},
+  {show:["rosa","center","grief"]},
+  {say:"rosa", t:"He was making dinner. He was just making dinner."},
+  {hide:"rosa"},
+  {show:["ruth","center","stern"]},
+  {say:"ruth", t:"Hale, take compressions. Park, airway. I've got the monitor. Go."},
+  {sfx:"heart"},
+  {narr:"Hands locked. Elbows straight. A hundred and ten a minute. Ruth calling out the rhythm. Theo bagging. Biscuit and the engine crew filling the doorway."},
+  {choice:[
+    {t:"Count out loud, steady. Keep the room breathing with you.", set:{composure:1}, go:"c_a"},
+    {t:"Lock in. Silent. Just the rhythm.", go:"c_b"},
+  ]},
+  {label:"c_a"},
+  {say:"Marco", t:"…twenty-eight, twenty-nine, thirty. Switch."},
+  {say:"ruth", t:"Good compressions, Hale. Good depth."},
+  {jump:"c_done"},
+  {label:"c_b"},
+  {narr:"His world shrinks to the heel of his hand and Ruth's voice. Two minutes. Switch. Two minutes. Switch."},
+  {label:"c_done"},
+  {narr:"Shock. Epi. Two minutes. Shock. Two minutes. Two minutes. Two minutes."},
+  {narr:"Thirty-one minutes after they walked in, Ruth looks at the clock on the stove, and then at the monitor, and then at Rosa."},
+  {say:"ruth", e:"soft", t:"Mrs. Delgado. We did everything we could. I'm so sorry."},
+  {flash:true},
+  {narr:"The pot on the stove is still simmering. Somebody turns it off. It's the quietest sound Marco has ever heard."},
+  {hide:"ruth"},
+  {show:["rosa","center","grief"]},
+  {say:"rosa", t:"…Thirty-four years. He never once let me cook on a Sunday."},
+  {choice:[
+    {t:"Stay. Sit on the floor with her until her sister arrives.", set:{heart:1,ruth:1}, go:"r_a"},
+    {t:"Walk out to the truck. Sit down before your legs decide for you.", go:"r_b"},
+    {t:"Find Ruth. \"What did I do wrong?\"", go:"r_c"},
+  ]},
+  {label:"r_a"},
+  {narr:"He doesn't say anything clever. He doesn't say anything at all. He just sits there with her, on the kitchen tile, while she tells him how Frank burned the rice the first time he cooked for her and told her it was 'a Delgado tradition.'"},
+  {jump:"r_done"},
+  {label:"r_b"},
+  {narr:"The step of the truck is cold. His hands are shaking in a way they never did with a table saw. He sits on them."},
+  {jump:"r_done"},
+  {label:"r_c"},
+  {show:["ruth","center","neutral"]},
+  {say:"ruth", t:"Nothing. You didn't do anything wrong, Hale."},
+  {say:"ruth", t:"Some days, the day decides before you get there."},
+  {label:"r_done"},
+  {hideAll:true},
+  {bg:"truck_dusk"},
+  {narr:"Nobody turns the radio on for the drive back. Theo's knuckles are white on the wheel. Every so often Ruth glances at the mirror, at Marco, and doesn't say anything."},
+  {narr:"Somehow that helps more than anything she could've said."},
+
+  {card:["7:31 PM","The Roof, Station 27","Golden Hour"]},
+  {bg:"rooftop_golden"},
+  {narr:"Somebody, years ago, dragged two lawn chairs and a cooler up here. The whole city's on fire with orange light, like it's apologizing for the afternoon."},
+  {show:["ruth","center","soft"]},
+  {say:"ruth", t:"Thought I'd find you up here. Everybody ends up up here on day one."},
+  {say:"Marco", t:"I keep thinking about the pot on the stove."},
+  {say:"ruth", t:"Yeah. It's always something like that. A shoe. A grocery list. A pot."},
+  {say:"ruth", t:"First one I lost, I was twenty-six. Quit three times that week. In my head."},
+  {choice:[
+    {t:"\"Why'd you stay?\"", go:"why"},
+    {t:"\"Does it get easier?\"", go:"easier"},
+  ]},
+  {label:"easier"},
+  {say:"ruth", t:"No. You just get better at carrying it. And you stop carrying it alone. Which is the actual answer to the question you didn't ask."},
+  {jump:"roof2"},
+  {label:"why"},
+  {say:"ruth", t:"Because a crew doesn't let you sit on the roof by yourself."},
+  {label:"roof2"},
+  {sfx:"door"},
+  {show:["ruth","left"]},
+  {show:["biscuit","right","grin"]},
+  {say:"biscuit", t:"Room service. Chili, round two. And sodas, because Ruth says no beer on the roof, which is a rule I respect but do not love."},
+  {show:["theo","center","neutral"]},
+  {cond:s=>s.crew>=3, go:"crew_hi"},
+  {say:"theo", t:"Hey. Mind if we… yeah. Okay. We're sitting."},
+  {jump:"crew_done"},
+  {label:"crew_hi"},
+  {say:"theo", e:"grin", t:"Marco. I owe you a soda. Mia's mom called the station. She said the kid's telling everyone at school about the scarecrow joke."},
+  {say:"biscuit", t:"It's a terrible joke. I'm stealing it."},
+  {label:"crew_done"},
+  {narr:"For a while nobody talks. The sun drops behind the hills. Biscuit hands out spoons. Theo burns his tongue and pretends he didn't."},
+  {hide:"biscuit"},{hide:"theo"},
+  {show:["ruth","center","neutral"]},
+  {say:"ruth", t:"You know what you've got that Park doesn't, Hale?"},
+  {say:"Marco", t:"Back pain?"},
+  {say:"ruth", e:"smile", t:"That too."},
+  {say:"ruth", e:"soft", t:"You've already failed at stuff. Marriage. A career you loved and outgrew. You know it doesn't kill you. You know you get up."},
+  {say:"ruth", t:"That's most of this job. Getting up."},
+  {cond:s=>s.ruth>=4, go:"shears"},
+  {say:"ruth", e:"neutral", t:"Come back tomorrow. That's the whole assignment."},
+  {jump:"ruth_done"},
+  {label:"shears"},
+  {narr:"She digs in a cargo pocket and holds something out. A pair of trauma shears, the black handles worn grey."},
+  {say:"ruth", t:"Mine. From my first year. They've cut a lot of things. Jeans. Seatbelts. One wedding dress, long story."},
+  {say:"ruth", e:"smile", t:"Don't lose them. And don't make it weird."},
+  {say:"Marco", t:"…I'm going to make it a little weird."},
+  {say:"ruth", t:"I know."},
+  {label:"ruth_done"},
+  {hideAll:true},
+  {phone:"open"},
+  {text:["them","mom says today was ur first day"]},
+  {text:["them","was it cool"]},
+  {choice:[
+    {t:"It was the hardest day of my life. And I think I'm good at this.", go:"end_a"},
+    {t:"Saved a kid with the scarecrow joke.", go:"end_b"},
+  ]},
+  {label:"end_a"},
+  {text:["them","oh"]},
+  {text:["them","ok that's actually really cool dad"]},
+  {jump:"end_lily"},
+  {label:"end_b"},
+  {text:["them","the OUTSTANDING IN HIS FIELD one??"]},
+  {text:["them","that joke has never worked on anyone ever"]},
+  {label:"end_lily"},
+  {cond:s=>s.lily>=1, go:"lily_proud"},
+  {text:["them","don't tell anyone i said that"]},
+  {jump:"lily_end"},
+  {label:"lily_proud"},
+  {text:["them","proud of you. weird. ok bye"]},
+  {text:["them","(come get pizza saturday?)"]},
+  {label:"lily_end"},
+  {phone:"close"},
+  {narr:"Below them, the city switches its lights on, one window at a time. Somewhere out there, a phone is about to ring, and someone's about to have the worst day of their life."},
+  {narr:"Tomorrow, A-shift will be there for it. All four of them."},
+  {end:true},
+];
+
+/* =========================================================
+   ENGINE
+   ========================================================= */
+const $=id=>document.getElementById(id);
+const LABELS={}; S.forEach((n,i)=>{if(n.label)LABELS[n.label]=i});
+let st=fresh(), busy=false, waiting=null, typing=null, phoneOpen=false;
+function fresh(){return {i:0,stats:{ruth:0,crew:0,composure:0,heart:0,lily:0},bg:null,sprites:{},thread:[],phone:false}}
+const imgCache={};
+function probe(src){
+  if(src in imgCache) return imgCache[src];
+  imgCache[src]=new Promise(res=>{
+    const base=src.replace(/\.png$/,'');
+    const order=[base+'.webp',base+'.png',base+'.jpg'];
+    const go=k=>{if(k>=order.length)return res(null);const im=new Image();im.onload=()=>res(order[k]);im.onerror=()=>go(k+1);im.src=order[k];};
+    go(0);
+  });
+  return imgCache[src];
+}
+function save(){try{localStorage.setItem('goldenhour_ep1',JSON.stringify(st))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem('goldenhour_ep1'))}catch(e){return null}}
+
+/* ---------- placeholder art ---------- */
+function seeded(n){let s=n;return()=>((s=(s*9301+49297)%233280)/233280)}
+function bgSVG(key){
+  const b=BGS[key]||BGS.title, r=seeded(key.length*97+key.charCodeAt(0));
+  let g=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b.sky[0]}"/><stop offset=".65" stop-color="${b.sky[1]}"/><stop offset="1" stop-color="${b.sky[2]}"/></linearGradient>
+  <radialGradient id="sun"><stop offset="0" stop-color="#fff6d8"/><stop offset=".4" stop-color="${b.sky[2]}" stop-opacity=".9"/><stop offset="1" stop-color="${b.sky[2]}" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>`;
+  if(b.sun){const[x,y,s]=b.sun;g+=`<circle cx="${x*1600}" cy="${y*900}" r="${s*1600}" fill="url(#sun)"/>`;}
+  // far skyline
+  let x=0;while(x<1600){const w=40+r()*90,h=80+r()*260;g+=`<rect x="${x}" y="${700-h}" width="${w}" height="${h+200}" fill="${b.ground}" opacity=".45"/>`;x+=w+4;}
+  x=0;while(x<1600){const w=60+r()*120,h=40+r()*170;g+=`<rect x="${x}" y="${760-h}" width="${w}" height="${h+200}" fill="${b.ground}" opacity=".85"/>`;
+    for(let wy=760-h+14;wy<750;wy+=22)for(let wx=x+10;wx<x+w-10;wx+=18)if(r()>.72)g+=`<rect x="${wx}" y="${wy}" width="7" height="9" fill="#ffd690" opacity=".55"/>`;x+=w+6;}
+  if(b.palms){for(let p=0;p<5;p++){const px=80+r()*1440,ph=260+r()*200,by=780;
+    g+=`<path d="M${px} ${by} Q${px+12} ${by-ph/2} ${px+6} ${by-ph}" stroke="${b.ground}" stroke-width="7" fill="none"/>`;
+    for(let f=0;f<7;f++){const a=(f/7)*Math.PI*2,l=60+r()*30;g+=`<path d="M${px+6} ${by-ph} q${Math.cos(a)*l*.6} ${-20} ${Math.cos(a)*l} ${Math.abs(Math.sin(a))*l*.5+10}" stroke="${b.ground}" stroke-width="5" fill="none"/>`;}}}
+  g+=`<rect y="760" width="1600" height="140" fill="${b.ground}"/>`;
+  if(b.interior){g+=`<rect width="1600" height="900" fill="${b.ground}" opacity=".55"/>`;
+    if(b.window)g+=`<rect x="980" y="140" width="460" height="380" fill="url(#sky)" stroke="#000" stroke-opacity=".5" stroke-width="14"/><line x1="1210" y1="140" x2="1210" y2="520" stroke="#000" stroke-opacity=".5" stroke-width="10"/>`;
+    if(b.garage)g+=`<rect x="140" y="120" width="1320" height="560" fill="url(#sky)" opacity=".7"/>${[...Array(10)].map((_,i)=>`<line x1="140" x2="1460" y1="${170+i*52}" y2="${170+i*52}" stroke="#000" stroke-opacity=".25" stroke-width="4"/>`).join('')}<rect x="420" y="430" width="760" height="300" rx="20" fill="#b82e2e"/><rect x="420" y="430" width="760" height="40" fill="#e9e3d6"/><circle cx="540" cy="740" r="52" fill="#111"/><circle cx="1060" cy="740" r="52" fill="#111"/>`;
+    if(b.machines)for(let m=0;m<6;m++)g+=`<rect x="${120+m*240}" y="420" width="200" height="300" rx="10" fill="#cfd6d2" opacity=".85"/><circle cx="${220+m*240}" cy="560" r="62" fill="#2a3436" stroke="#8a9894" stroke-width="10"/>`;
+  }
+  g+=`<text x="1580" y="885" text-anchor="end" font-family="monospace" font-size="16" fill="#fff" opacity=".35">placeholder · assets/bg/${key}.png</text>`;
+  return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
+}
+function charSVG(id,expr){
+  const c=CAST[id];
+  const mouth={smile:"M170 245 Q200 270 230 245",grin:"M165 242 Q200 280 235 242",soft:"M178 250 Q200 260 222 250",stern:"M178 255 L222 255",scared:"M185 258 Q200 245 215 258",grief:"M180 262 Q200 248 220 262",nervous:"M178 255 Q190 250 200 256 Q210 262 222 254"}[expr]||"M180 252 Q200 258 220 252";
+  return `<svg viewBox="0 0 400 900" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.color}"/><stop offset="1" stop-color="#1a1410"/></linearGradient></defs>
+  <path d="M40 900 L40 520 Q40 400 140 370 L170 350 L230 350 L260 370 Q360 400 360 520 L360 900Z" fill="url(#g${id})"/>
+  <rect x="170" y="290" width="60" height="70" fill="${c.skin}"/>
+  <ellipse cx="200" cy="210" rx="88" ry="104" fill="${c.skin}"/>
+  <path d="M110 200 Q110 92 200 92 Q292 92 290 200 Q275 140 200 136 Q128 140 110 200Z" fill="${c.hair}"/>
+  <ellipse cx="168" cy="205" rx="8" ry="${expr==='scared'?11:8}" fill="#1a1410"/><ellipse cx="232" cy="205" rx="8" ry="${expr==='scared'?11:8}" fill="#1a1410"/>
+  ${expr==='stern'?'<path d="M152 186 L184 192 M248 186 L216 192" stroke="#1a1410" stroke-width="5"/>':''}
+  ${expr==='grief'||expr==='soft'?'<path d="M152 190 Q168 184 184 192 M216 192 Q232 184 248 190" stroke="#1a1410" stroke-width="4" fill="none"/>':''}
+  <path d="${mouth}" stroke="#3a1f18" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <text x="200" y="640" text-anchor="middle" font-family="Georgia,serif" font-size="34" fill="#fff" opacity=".9">${c.name}</text>
+  <text x="200" y="680" text-anchor="middle" font-family="monospace" font-size="16" fill="#fff" opacity=".45">${id}_${expr}.png</text></svg>`;
+}
+
+/* ---------- presentation ---------- */
+let bgFlip=false;
+async function setBg(key,instant){
+  st.bg=key;
+  const src=await probe(`assets/bg/${key}.png`);
+  const on=bgFlip?$('bgA'):$('bgB'), off=bgFlip?$('bgB'):$('bgA'); bgFlip=!bgFlip;
+  on.innerHTML='';on.style.backgroundImage='';
+  if(src)on.style.backgroundImage=`url("${src}")`;else on.innerHTML=bgSVG(key);
+  if(instant){on.style.transition='none';off.style.transition='none';}
+  on.style.opacity=1;off.style.opacity=0;
+  if(instant)requestAnimationFrame(()=>{on.style.transition='';off.style.transition='';});
+}
+const POS={left:28,center:50,right:72};
+async function showChar(id,pos,expr){
+  const prev=st.sprites[id]||{};
+  pos=pos||prev.pos||'center'; expr=expr||prev.expr||CAST[id].exprs[0];
+  st.sprites[id]={pos,expr};
+  let el=document.querySelector(`.sprite[data-id="${id}"]`);
+  const fresh=!el;
+  if(fresh){el=document.createElement('div');el.className='sprite';el.dataset.id=id;$('sprites').appendChild(el);}
+  if(el.dataset.expr!==expr){
+    el.dataset.expr=expr;
+    const src=await probe(`assets/char/${id}_${expr}.png`);
+    el.innerHTML=src?`<img src="${src}" alt="${CAST[id].name}">`:charSVG(id,expr);
+  }
+  el.style.left=POS[pos]+'vw';
+  el.style.height=(86*(CAST[id].scale||1))+'vh';
+  if(fresh)requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));else el.classList.add('on');
+}
+function hideChar(id){
+  delete st.sprites[id];
+  const el=document.querySelector(`.sprite[data-id="${id}"]`);
+  if(el){el.classList.remove('on');setTimeout(()=>el.remove(),500);}
+}
+function focusSpeaker(id){
+  document.querySelectorAll('.sprite').forEach(el=>el.classList.toggle('dim',!!id&&el.dataset.id!==id));
+}
+function typeText(str,cls){
+  const t=$('text');t.className=cls||'';t.textContent='';$('next').classList.remove('show');
+  let k=0;
+  return new Promise(res=>{
+    typing={finish(){clearInterval(iv);t.textContent=str;typing=null;$('next').classList.add('show');res();}};
+    const iv=setInterval(()=>{k+=2;t.textContent=str.slice(0,k);if(k>=str.length)typing.finish();},18);
+  });
+}
+function showBox(name,str,cls){
+  $('box').classList.remove('hidden');$('name').textContent=name||'';
+  return typeText(str,cls);
+}
+function renderThread(){
+  $('thread').innerHTML=st.thread.map(([w,m])=>`<div class="msg ${w}">${m.replace(/</g,'&lt;')}</div>`).join('');
+  $('thread').scrollTop=1e5;
+}
+function setPhone(open){
+  phoneOpen=open;st.phone=open;$('phone').classList.toggle('on',open);
+  if(open){$('box').classList.add('hidden');probe('assets/char/lily_avatar.png').then(s=>{$('pav').style.backgroundImage=s?`url("${s}")`:'';$('pav').textContent=s?'':'L';});}
+  else{st.thread=[];setTimeout(renderThread,400);}
+}
+
+/* ---------- audio (tiny synth, no files needed) ---------- */
+let ac=null;
+function tone(f,d,type='sine',v=.08,when=0){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+  const t=ac.currentTime+when;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05);}catch(e){}
+}
+const SFX={
+  tones(){[880,880,660].forEach((f,i)=>tone(f,.35,'square',.04,i*.42))},
+  ring(){[0,.25,1.1,1.35].forEach(w=>tone(480,.2,'sine',.05,w))},
+  heart(){[0,.22,.9,1.12,1.8,2.02].forEach((w,i)=>tone(i%2?52:62,.18,'sine',.25,w))},
+  door(){tone(140,.25,'triangle',.08);tone(90,.4,'triangle',.06,.12)},
+  text(){tone(1320,.08,'sine',.05);tone(1760,.1,'sine',.04,.08)},
+};
+
+/* ---------- runner ---------- */
+function advance(){ if(typing){typing.finish();return;} if(waiting){const w=waiting;waiting=null;w();} }
+function wait(){return new Promise(r=>waiting=r)}
+async function run(){
+  if(busy)return;busy=true;
+  while(st.i<S.length){
+    const n=S[st.i];st.i++;
+    if(n.label)continue;
+    if(n.jump){st.i=LABELS[n.jump];continue;}
+    if(n.cond){if(n.cond(st.stats))st.i=LABELS[n.go];continue;}
+    if(n.bg){await setBg(n.bg);continue;}
+    if(n.show){await showChar(...n.show);continue;}
+    if(n.hide){hideChar(n.hide);continue;}
+    if(n.hideAll){Object.keys(st.sprites).forEach(hideChar);await sleep(350);continue;}
+    if(n.sfx){SFX[n.sfx]&&SFX[n.sfx]();continue;}
+    if(n.flash){$('flash').style.opacity=.5;setTimeout(()=>$('flash').style.opacity=0,250);continue;}
+    if(n.phone){setPhone(n.phone==='open');await sleep(450);continue;}
+    save();
+    if(n.card){$('box').classList.add('hidden');$('ctime').textContent=n.card[0];$('cplace').textContent=n.card[1];$('csub').textContent=n.card[2]||'';
+      $('card').classList.add('on');await Promise.race([wait(),sleep(2800)]);waiting=null;$('card').classList.remove('on');await sleep(500);continue;}
+    if(n.text){st.thread.push(n.text);renderThread();SFX.text();await Promise.race([wait(),sleep(1500)]);waiting=null;continue;}
+    if(n.say){
+      const id=CAST[n.say]?n.say:null;
+      if(id&&n.e)await showChar(id,null,n.e);
+      focusSpeaker(id);
+      await showBox(id?CAST[id].name:n.say,n.t);await wait();continue;}
+    if(n.narr){focusSpeaker(null);await showBox('',n.narr,'narr');await wait();continue;}
+    if(n.think){focusSpeaker(null);await showBox('Marco',n.think,'think');await wait();continue;}
+    if(n.radio){focusSpeaker(null);await showBox('Dispatch',n.radio,'radio');await wait();continue;}
+    if(n.choice){await choose(n.choice);continue;}
+    if(n.end){finish();break;}
+  }
+  busy=false;
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function choose(opts){
+  return new Promise(res=>{
+    const wrap=phoneOpen?$('phoneChoices'):$('choices');
+    if(!phoneOpen)$('box').classList.add('hidden');
+    wrap.innerHTML='';
+    const pick=o=>{
+      document.removeEventListener('keydown',keys);wrap.innerHTML='';
+      if(o.set)for(const k in o.set)st.stats[k]=(st.stats[k]||0)+o.set[k];
+      if(phoneOpen){st.thread.push(['me',o.t]);renderThread();SFX.text();}
+      st.i=LABELS[o.go]??st.i;setTimeout(res,phoneOpen?700:150);
+    };
+    opts.forEach((o,k)=>{const b=document.createElement('button');b.className=phoneOpen?'pchoice':'choice';
+      b.innerHTML=phoneOpen?o.t:`<span class="k">${k+1}</span>${o.t}`;b.onclick=e=>{e.stopPropagation();pick(o)};wrap.appendChild(b);});
+    const keys=e=>{const k=+e.key;if(k>=1&&k<=opts.length)pick(opts[k-1]);};
+    document.addEventListener('keydown',keys);
+  });
+}
+function finish(){
+  try{localStorage.removeItem('goldenhour_ep1')}catch(e){}
+  $('hud').style.display='none';$('box').classList.add('hidden');
+  const s=st.stats, P=$('endPanel');P.classList.add('on');
+  $('endLead').textContent="You made it through day one. Here's how A-shift will remember it.";
+  const rows=[["Ruth's trust",s.ruth,6],["Crew bond",s.crew,6],["Composure",s.composure+1,5],["Heart",s.heart,4],["Lily",s.lily+1,2]];
+  $('stats').innerHTML=rows.map(([l,v,m])=>`<div class="stat"><div class="lbl">${l}</div><div class="bar"><i data-w="${Math.max(6,Math.min(100,v/m*100))}"></i></div></div>`).join('');
+  setTimeout(()=>document.querySelectorAll('.stat i').forEach(i=>i.style.width=i.dataset.w+'%'),200);
+  const notes=[];
+  if(s.ruth>=4)notes.push("Ruth's old shears are in your cargo pocket. She'll pretend she doesn't notice you checking they're still there.");
+  else notes.push("Ruth hasn't made up her mind about you yet. That's fine. She made you come back tomorrow, which is more than she says to most.");
+  if(s.crew>=3)notes.push("Biscuit has already told the B-shift about the ice machine. Theo saved you a seat.");
+  if(s.lily>=1)notes.push("Pizza with Lily on Saturday.");
+  notes.push("Episode 2 — \"Night Shift\" — is waiting for its art.");
+  $('endNote').innerHTML=notes.join('<br><br>');
+}
+
+/* ---------- menus ---------- */
+async function start(resume){
+  $('title').classList.add('gone');$('endPanel').classList.remove('on');$('hud').style.display='flex';
+  $('sprites').innerHTML='';
+  if(resume){
+    const saved=load(); st=saved;
+    if(st.bg)await setBg(st.bg,true);
+    const spr=st.sprites;st.sprites={};for(const id in spr)await showChar(id,spr[id].pos,spr[id].expr);
+    if(st.phone){setPhone(true);renderThread();}
+    // step back to last blocking node so it re-displays
+    st.i=Math.max(0,st.i-1);
+  } else { st=fresh(); }
+  busy=false;waiting=null;run();
+}
+async function artChecklist(){
+  const grid=$('artGrid');grid.innerHTML='';
+  const list=manifest();let ok=0;
+  for(const f of list){const src=await probe(f);if(src)ok++;
+    grid.insertAdjacentHTML('beforeend',`<div class="asset ${src?'ok':'miss'}">${src?'✓':'·'} ${f.replace('assets/','')}</div>`);}
+  $('artPanel').querySelector('.lead').insertAdjacentHTML('beforeend','');
+  $('artPanel').querySelector('h2').textContent=`Art Checklist — ${ok}/${list.length}`;
+  $('artPanel').classList.add('on');
+}
+$('btnNew').onclick=e=>{e.stopPropagation();start(false)};
+$('btnCont').onclick=e=>{e.stopPropagation();start(true)};
+$('btnArt2').onclick=$('btnArt').onclick=$('btnArt3').onclick=e=>{e.stopPropagation();artChecklist()};
+$('artClose').onclick=e=>{e.stopPropagation();$('artPanel').classList.remove('on')};
+$('btnReplay').onclick=e=>{e.stopPropagation();start(false)};
+$('btnMenu').onclick=e=>{e.stopPropagation();save();location.reload()};
+$('stage').addEventListener('click',e=>{if(e.target.closest('#title,.panel,#hud,.choice,.pchoice'))return;advance();});
+document.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!$('title').classList.contains('gone'))return;advance();}});
+(async()=>{
+  const s=await probe('assets/bg/title.png');
+  $('titleBg').innerHTML=s?'':bgSVG('title');if(s)$('titleBg').style.background=`url("${s}") center/cover`;
+  const saved=load();if(saved&&saved.i>0)$('btnCont').disabled=false;
+})();
+</script>
+</body>
+</html>
