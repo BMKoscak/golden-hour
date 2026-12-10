@@ -7,7 +7,7 @@ A browser visual novel in episodes about Marco Hale. He's 41, he used to teach s
 2. **Night Shift**: three weeks in. A veteran under the freeway, a 3 a.m. birthday, a mistake on the 101, and sunrise at Griffith. Your Episode 1 choices carry over.
 
 ## Play
-**▶ https://bmkoscak.github.io/golden-hour/**
+**▶ https://thebenn.me/golden-hour/**
 
 Or run `python -m http.server` in this folder and open `http://localhost:8000`.
 
